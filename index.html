@@ -1,0 +1,2267 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Архитектура процессора и параллелизм вычислений</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.2em;
+        }
+
+        nav {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .nav-btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .nav-btn.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .section {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        h3 {
+            color: #764ba2;
+            font-size: 1.5em;
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+
+        .info-box {
+            background: #f0f4ff;
+            border-left: 5px solid #667eea;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        .warning-box {
+            background: #fff4e6;
+            border-left: 5px solid #ff9800;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        .success-box {
+            background: #e8f5e9;
+            border-left: 5px solid #4caf50;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        /* Pipeline Animation */
+        .pipeline-container {
+            margin: 30px 0;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        .pipeline-controls {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .pipeline-controls button {
+            padding: 10px 20px;
+            margin: 0 10px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+
+        .pipeline-controls button:hover {
+            background: #5568d3;
+        }
+
+        .pipeline-stage {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .stage-box {
+            background: white;
+            border: 2px solid #ddd;
+            padding: 15px;
+            text-align: center;
+            border-radius: 5px;
+            font-weight: bold;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stage-name {
+            background: #667eea;
+            color: white;
+        }
+
+        .instruction {
+            background: #fff;
+            border: 2px dashed #667eea;
+            transition: all 0.3s;
+        }
+
+        .instruction.active {
+            background: #4caf50;
+            color: white;
+            border-color: #4caf50;
+            transform: scale(1.1);
+        }
+
+        .instruction.done {
+            background: #e0e0e0;
+            color: #666;
+        }
+
+        /* Register Visualization */
+        .register-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .register-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .register-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .register-bits {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .register-purpose {
+            font-size: 0.95em;
+            line-height: 1.4;
+        }
+
+        /* Quiz Styles */
+        .quiz-container {
+            margin: 30px 0;
+        }
+
+        .quiz-question {
+            background: #f0f4ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .quiz-question h4 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .quiz-option {
+            padding: 15px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .quiz-option:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .quiz-option.correct {
+            background: #4caf50;
+            color: white;
+            border-color: #4caf50;
+        }
+
+        .quiz-option.incorrect {
+            background: #f44336;
+            color: white;
+            border-color: #f44336;
+        }
+
+        .quiz-feedback {
+            margin-top: 10px;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .quiz-feedback.show {
+            display: block;
+        }
+
+        /* SIMD Visualization */
+        .simd-demo {
+            margin: 30px 0;
+        }
+
+        .operation-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .operation-cell {
+            background: #e3f2fd;
+            border: 2px solid #2196f3;
+            padding: 15px;
+            text-align: center;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .operation-result {
+            background: #c8e6c9;
+            border-color: #4caf50;
+        }
+
+        .operation-label {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+
+        /* Memory Mode Table */
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .comparison-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+        }
+
+        .comparison-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .comparison-table tr:nth-child(even) {
+            background: #f8f9ff;
+        }
+
+        .comparison-table tr:hover {
+            background: #f0f4ff;
+        }
+
+        /* Interactive Hyper-Threading Demo */
+        .ht-demo {
+            margin: 30px 0;
+        }
+
+        .core-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .core {
+            background: white;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .core-title {
+            text-align: center;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .thread {
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .thread.running::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+            animation: runningThread 1.5s infinite;
+        }
+
+        @keyframes runningThread {
+            to { left: 100%; }
+        }
+
+        .progress-bar {
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Code Example */
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 20px;
+            border-radius: 10px;
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+
+        code {
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+        }
+
+        .keyword { color: #ff79c6; }
+        .string { color: #f1fa8c; }
+        .comment { color: #6272a4; font-style: italic; }
+        .function { color: #50fa7b; }
+        .number { color: #bd93f9; }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: all 0.3s;
+            color: #666;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: bold;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        /* Progress Tracker */
+        .progress-tracker {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+
+        .progress-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 5px 0;
+            font-size: 0.9em;
+        }
+
+        .progress-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #667eea;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .progress-checkbox.checked {
+            background: #4caf50;
+            border-color: #4caf50;
+        }
+
+        .progress-checkbox.checked::after {
+            content: '✓';
+            color: white;
+            font-weight: bold;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 { font-size: 1.8em; }
+            .nav-btn { font-size: 0.9em; padding: 10px 15px; }
+            .pipeline-stage { grid-template-columns: 1fr; }
+            .progress-tracker { position: static; margin-bottom: 20px; }
+        }
+
+        /* Animation for numbers */
+        .animated-number {
+            display: inline-block;
+            transition: all 0.3s;
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            border-bottom: 1px dotted #667eea;
+            cursor: help;
+        }
+
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 250px;
+            background-color: #555;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 10px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -125px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* Interactive Diagram */
+        .interactive-diagram {
+            margin: 30px 0;
+            text-align: center;
+        }
+
+        .diagram-container {
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 30px;
+            margin: 20px 0;
+        }
+
+        .cpu-block {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            margin: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .cpu-block:hover {
+            transform: scale(1.1);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .cpu-block.selected {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .cpu-detail {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: #f0f4ff;
+            border-radius: 10px;
+        }
+
+        .cpu-detail.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🖥️ Архитектура процессора и параллелизм вычислений</h1>
+            <p class="subtitle">Интерактивная лекция для студентов 2 курса</p>
+        </header>
+
+        <!-- Progress Tracker -->
+        <div class="progress-tracker">
+            <h4 style="margin-bottom: 10px; color: #667eea;">📊 Ваш прогресс</h4>
+            <div class="progress-item">
+                <div class="progress-checkbox" data-section="section1"></div>
+                <span>Системы команд</span>
+            </div>
+            <div class="progress-item">
+                <div class="progress-checkbox" data-section="section2"></div>
+                <span>Регистры</span>
+            </div>
+            <div class="progress-item">
+                <div class="progress-checkbox" data-section="section3"></div>
+                <span>Конвейер</span>
+            </div>
+            <div class="progress-item">
+                <div class="progress-checkbox" data-section="section4"></div>
+                <span>Параллелизм</span>
+            </div>
+            <div class="progress-item">
+                <div class="progress-checkbox" data-section="section5"></div>
+                <span>SIMD</span>
+            </div>
+            <div class="progress-item">
+                <div class="progress-checkbox" data-section="section6"></div>
+                <span>Hyper-Threading</span>
+            </div>
+            <div class="progress-item">
+                <div class="progress-checkbox" data-section="section7"></div>
+                <span>Режимы работы</span>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav>
+            <button class="nav-btn active" onclick="showSection('section1')">1. Системы команд</button>
+            <button class="nav-btn" onclick="showSection('section2')">2. Регистры</button>
+            <button class="nav-btn" onclick="showSection('section3')">3. Конвейеризация</button>
+            <button class="nav-btn" onclick="showSection('section4')">4. Параллелизм</button>
+            <button class="nav-btn" onclick="showSection('section5')">5. SIMD</button>
+            <button class="nav-btn" onclick="showSection('section6')">6. Hyper-Threading</button>
+            <button class="nav-btn" onclick="showSection('section7')">7. Режимы работы</button>
+        </nav>
+
+        <!-- Section 1: Системы команд -->
+        <section id="section1" class="section active">
+            <h2>📋 1. Системы команд процессора (ISA)</h2>
+            
+            <div class="info-box">
+                <strong>ISA (Instruction Set Architecture)</strong> — это интерфейс между аппаратным и программным обеспечением, определяющий набор команд, которые процессор может выполнять.
+            </div>
+
+            <h3>1.1. CISC vs RISC</h3>
+
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Характеристика</th>
+                        <th>CISC (Complex)</th>
+                        <th>RISC (Reduced)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Количество команд</strong></td>
+                        <td>Большое (200-300+)</td>
+                        <td>Малое (50-100)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Сложность команд</strong></td>
+                        <td>Разная, от простых до очень сложных</td>
+                        <td>Простые, единообразные</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Длина команды</strong></td>
+                        <td>Переменная (1-15 байт)</td>
+                        <td>Фиксированная (обычно 4 байта)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Работа с памятью</strong></td>
+                        <td>Многие команды работают с памятью</td>
+                        <td>Только LOAD/STORE</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Регистры</strong></td>
+                        <td>Меньше (8-16)</td>
+                        <td>Больше (32-128)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Примеры</strong></td>
+                        <td>Intel x86, x86-64, Motorola 68000</td>
+                        <td>ARM, MIPS, RISC-V, PowerPC</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>1.2. Интерактивная диаграмма: Компоненты ISA</h3>
+
+            <div class="interactive-diagram">
+                <div class="diagram-container">
+                    <div class="cpu-block" onclick="toggleCpuDetail('inst-types')">
+                        <h4>Типы команд</h4>
+                    </div>
+                    <div class="cpu-block" onclick="toggleCpuDetail('addressing')">
+                        <h4>Режимы адресации</h4>
+                    </div>
+                    <div class="cpu-block" onclick="toggleCpuDetail('data-types')">
+                        <h4>Типы данных</h4>
+                    </div>
+                    <div class="cpu-block" onclick="toggleCpuDetail('formats')">
+                        <h4>Форматы команд</h4>
+                    </div>
+                </div>
+
+                <div id="inst-types" class="cpu-detail">
+                    <h4>Типы команд:</h4>
+                    <ul style="text-align: left;">
+                        <li><strong>Арифметические:</strong> ADD, SUB, MUL, DIV</li>
+                        <li><strong>Логические:</strong> AND, OR, XOR, NOT</li>
+                        <li><strong>Передачи данных:</strong> MOV, LOAD, STORE</li>
+                        <li><strong>Управления потоком:</strong> JMP, CALL, RET, условные переходы</li>
+                        <li><strong>Работы с битами:</strong> SHL, SHR, ROL, ROR</li>
+                    </ul>
+                </div>
+
+                <div id="addressing" class="cpu-detail">
+                    <h4>Режимы адресации:</h4>
+                    <ul style="text-align: left;">
+                        <li><strong>Непосредственная:</strong> MOV AX, 5 (значение в команде)</li>
+                        <li><strong>Регистровая:</strong> MOV AX, BX (из регистра)</li>
+                        <li><strong>Прямая:</strong> MOV AX, [1234h] (по адресу)</li>
+                        <li><strong>Косвенная:</strong> MOV AX, [BX] (адрес в регистре)</li>
+                        <li><strong>Индексная:</strong> MOV AX, [BX+SI+10] (база + индекс + смещение)</li>
+                    </ul>
+                </div>
+
+                <div id="data-types" class="cpu-detail">
+                    <h4>Типы данных:</h4>
+                    <ul style="text-align: left;">
+                        <li><strong>Целые:</strong> 8, 16, 32, 64 бит (BYTE, WORD, DWORD, QWORD)</li>
+                        <li><strong>Вещественные:</strong> float (32), double (64), extended (80)</li>
+                        <li><strong>Векторные:</strong> XMM (128), YMM (256), ZMM (512 бит)</li>
+                        <li><strong>Строки:</strong> операции над последовательностями байт</li>
+                    </ul>
+                </div>
+
+                <div id="formats" class="cpu-detail">
+                    <h4>Форматы команд x86:</h4>
+                    <pre style="text-align: left; background: #2d2d2d; color: white; padding: 15px; border-radius: 5px;">
+[Префиксы] [Опкод] [ModR/M] [SIB] [Смещение] [Непосредственное значение]
+    0-4       1-3      0-1     0-1     0,1,2,4        0,1,2,4 байт
+                    </pre>
+                    <p style="text-align: left; margin-top: 10px;">
+                        Длина команды x86 варьируется от 1 до 15 байт, что усложняет декодирование, но позволяет более компактный код.
+                    </p>
+                </div>
+            </div>
+
+            <div class="quiz-container">
+                <h3>🎯 Проверьте себя</h3>
+                <div class="quiz-question" data-answer="2">
+                    <h4>Вопрос 1: Какая архитектура использует команды фиксированной длины?</h4>
+                    <div class="quiz-options">
+                        <div class="quiz-option" onclick="checkAnswer(this, 0)">A) CISC</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 1)">B) x86</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 2)">C) RISC</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 3)">D) x86-64</div>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Регистры -->
+        <section id="section2" class="section">
+            <h2>🗄️ 2. Регистры процессора</h2>
+
+            <div class="info-box">
+                <strong>Регистры</strong> — это сверхбыстрая память внутри процессора. Доступ к регистру занимает 1-2 такта, к кэшу L1 — 4-5 тактов, к RAM — 100-300 тактов!
+            </div>
+
+            <h3>2.1. Типы регистров x86-64</h3>
+
+            <div class="register-grid">
+                <div class="register-card">
+                    <div class="register-name">RAX / EAX / AX / AL</div>
+                    <div class="register-bits">64 / 32 / 16 / 8 бит</div>
+                    <div class="register-purpose">
+                        <strong>Аккумулятор</strong><br>
+                        Арифметические операции, возврат значений из функций
+                    </div>
+                </div>
+
+                <div class="register-card">
+                    <div class="register-name">RBX / EBX / BX / BL</div>
+                    <div class="register-bits">64 / 32 / 16 / 8 бит</div>
+                    <div class="register-purpose">
+                        <strong>База</strong><br>
+                        Указатель на данные, общего назначения
+                    </div>
+                </div>
+
+                <div class="register-card">
+                    <div class="register-name">RCX / ECX / CX / CL</div>
+                    <div class="register-bits">64 / 32 / 16 / 8 бит</div>
+                    <div class="register-purpose">
+                        <strong>Счётчик</strong><br>
+                        Циклы, сдвиги, передача параметров
+                    </div>
+                </div>
+
+                <div class="register-card">
+                    <div class="register-name">RDX / EDX / DX / DL</div>
+                    <div class="register-bits">64 / 32 / 16 / 8 бит</div>
+                    <div class="register-purpose">
+                        <strong>Данные</strong><br>
+                        Расширение для умножения/деления
+                    </div>
+                </div>
+
+                <div class="register-card">
+                    <div class="register-name">RSI / ESI / SI</div>
+                    <div class="register-bits">64 / 32 / 16 бит</div>
+                    <div class="register-purpose">
+                        <strong>Индекс источника</strong><br>
+                        Строковые операции, указатели
+                    </div>
+                </div>
+
+                <div class="register-card">
+                    <div class="register-name">RDI / EDI / DI</div>
+                    <div class="register-bits">64 / 32 / 16 бит</div>
+                    <div class="register-purpose">
+                        <strong>Индекс назначения</strong><br>
+                        Строковые операции, указатели
+                    </div>
+                </div>
+
+                <div class="register-card">
+                    <div class="register-name">RSP / ESP / SP</div>
+                    <div class="register-bits">64 / 32 / 16 бит</div>
+                    <div class="register-purpose">
+                        <strong>Указатель стека</strong><br>
+                        Вершина стека (критически важен!)
+                    </div>
+                </div>
+
+                <div class="register-card">
+                    <div class="register-name">RBP / EBP / BP</div>
+                    <div class="register-bits">64 / 32 / 16 бит</div>
+                    <div class="register-purpose">
+                        <strong>Указатель базы</strong><br>
+                        База кадра стека
+                    </div>
+                </div>
+
+                <div class="register-card">
+                    <div class="register-name">RIP / EIP</div>
+                    <div class="register-bits">64 / 32 бит</div>
+                    <div class="register-purpose">
+                        <strong>Указатель команды</strong><br>
+                        Адрес следующей инструкции (нельзя напрямую изменить!)
+                    </div>
+                </div>
+
+                <div class="register-card">
+                    <div class="register-name">RFLAGS / EFLAGS</div>
+                    <div class="register-bits">64 / 32 бит</div>
+                    <div class="register-purpose">
+                        <strong>Флаги состояния</strong><br>
+                        CF, ZF, SF, OF, PF, AF и др.
+                    </div>
+                </div>
+
+                <div class="register-card">
+                    <div class="register-name">XMM0-XMM15</div>
+                    <div class="register-bits">128 бит</div>
+                    <div class="register-purpose">
+                        <strong>SIMD (SSE)</strong><br>
+                        Векторные операции с плавающей точкой
+                    </div>
+                </div>
+
+                <div class="register-card">
+                    <div class="register-name">YMM0-YMM15</div>
+                    <div class="register-bits">256 бит</div>
+                    <div class="register-purpose">
+                        <strong>SIMD (AVX)</strong><br>
+                        Расширенные векторные операции
+                    </div>
+                </div>
+
+                <div class="register-card">
+                    <div class="register-name">CS, DS, SS, ES, FS, GS</div>
+                    <div class="register-bits">16 бит (селекторы)</div>
+                    <div class="register-purpose">
+                        <strong>Сегментные</strong><br>
+                        Указывают на дескрипторы сегментов в GDT/LDT
+                    </div>
+                </div>
+
+                <div class="register-card">
+                    <div class="register-name">CR0, CR2, CR3, CR4</div>
+                    <div class="register-bits">64 бит</div>
+                    <div class="register-purpose">
+                        <strong>Управляющие</strong><br>
+                        Режимы процессора, страничная адресация (только Ring 0!)
+                    </div>
+                </div>
+
+                <div class="register-card">
+                    <div class="register-name">ST(0)-ST(7)</div>
+                    <div class="register-bits">80 бит</div>
+                    <div class="register-purpose">
+                        <strong>FPU (стек)</strong><br>
+                        Математический сопроцессор
+                    </div>
+                </div>
+            </div>
+
+            <h3>2.2. Флаговый регистр EFLAGS/RFLAGS</h3>
+
+            <div class="info-box">
+                <strong>Основные флаги:</strong>
+                <ul>
+                    <li><strong>CF (Carry Flag, бит 0):</strong> Перенос/заём из старшего бита при беззнаковой арифметике</li>
+                    <li><strong>ZF (Zero Flag, бит 6):</strong> Результат операции равен нулю</li>
+                    <li><strong>SF (Sign Flag, бит 7):</strong> Знак результата (копия старшего бита)</li>
+                    <li><strong>OF (Overflow Flag, бит 11):</strong> Переполнение при знаковой арифметике</li>
+                    <li><strong>PF (Parity Flag, бит 2):</strong> Чётность младшего байта</li>
+                    <li><strong>IF (Interrupt Enable, бит 9):</strong> Разрешение прерываний</li>
+                    <li><strong>DF (Direction Flag, бит 10):</strong> Направление для строковых операций</li>
+                </ul>
+            </div>
+
+            <pre><code><span class="comment">// Пример на C#: JIT-компилятор сгенерирует что-то вроде:</span>
+<span class="keyword">int</span> a = <span class="number">100</span>;
+<span class="keyword">int</span> b = <span class="number">50</span>;
+<span class="keyword">int</span> c = a - b;  <span class="comment">// SUB EAX, EBX (результат в RAX, флаги установлены)</span>
+
+<span class="keyword">if</span> (c == <span class="number">0</span>)     <span class="comment">// JZ (Jump if Zero) — проверяет ZF</span>
+    DoSomething();
+
+<span class="keyword">if</span> (c < <span class="number">0</span>)      <span class="comment">// JL (Jump if Less) — проверяет SF != OF</span>
+    DoOther();</code></pre>
+
+            <div class="quiz-container">
+                <h3>🎯 Проверьте себя</h3>
+                <div class="quiz-question" data-answer="1">
+                    <h4>Вопрос 2: Какой регистр указывает на вершину стека?</h4>
+                    <div class="quiz-options">
+                        <div class="quiz-option" onclick="checkAnswer(this, 0)">A) RBP</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 1)">B) RSP</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 2)">C) RIP</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 3)">D) RAX</div>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Конвейеризация -->
+        <section id="section3" class="section">
+            <h2>🏭 3. Конвейеризация вычислений</h2>
+
+            <div class="info-box">
+                <strong>Конвейер (Pipeline)</strong> — это техника, при которой выполнение инструкции разбивается на несколько стадий, и разные инструкции одновременно находятся на разных стадиях, как на конвейере завода.
+            </div>
+
+            <h3>3.1. Классический 5-ступенчатый конвейер</h3>
+
+            <div class="warning-box">
+                <strong>5 стадий конвейера:</strong>
+                <ol>
+                    <li><strong>IF (Instruction Fetch)</strong> — Выборка команды из памяти</li>
+                    <li><strong>ID (Instruction Decode)</strong> — Декодирование команды, чтение регистров</li>
+                    <li><strong>EX (Execute)</strong> — Выполнение операции в АЛУ</li>
+                    <li><strong>MEM (Memory Access)</strong> — Чтение/запись памяти (если нужно)</li>
+                    <li><strong>WB (Write Back)</strong> — Запись результата обратно в регистр</li>
+                </ol>
+            </div>
+
+            <h3>3.2. Интерактивная визуализация конвейера</h3>
+
+            <div class="pipeline-container">
+                <div class="pipeline-controls">
+                    <button onclick="startPipeline()">▶️ Старт</button>
+                    <button onclick="stepPipeline()">⏭️ Такт</button>
+                    <button onclick="resetPipeline()">🔄 Сброс</button>
+                    <button onclick="toggleSpeed()">⚡ Скорость: <span id="speed-label">Средняя</span></button>
+                </div>
+
+                <div id="pipeline-display">
+                    <div class="pipeline-stage">
+                        <div class="stage-box stage-name">IF</div>
+                        <div class="stage-box stage-name">ID</div>
+                        <div class="stage-box stage-name">EX</div>
+                        <div class="stage-box stage-name">MEM</div>
+                        <div class="stage-box stage-name">WB</div>
+                    </div>
+                    <div id="instruction-rows"></div>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <strong>Текущий такт:</strong> <span id="current-cycle">0</span><br>
+                    <strong>Завершённые команды:</strong> <span id="completed-instructions">0</span> / 6<br>
+                    <strong>Теоретическое ускорение:</strong> <span id="speedup-calc">—</span>
+                </div>
+            </div>
+
+            <h3>3.3. Проблемы конвейера: Hazards (Конфликты)</h3>
+
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('hazard1')">Структурные</button>
+                <button class="tab" onclick="showTab('hazard2')">По данным</button>
+                <button class="tab" onclick="showTab('hazard3')">По управлению</button>
+            </div>
+
+            <div id="hazard1" class="tab-content active">
+                <h4>Структурные конфликты (Structural Hazards)</h4>
+                <p><strong>Причина:</strong> Несколько инструкций пытаются использовать один и тот же ресурс процессора.</p>
+                <p><strong>Пример:</strong> Если кэш команд и кэш данных не разделены (архитектура фон Неймана), то стадии IF и MEM конфликтуют.</p>
+                <div class="success-box">
+                    <strong>Решение:</strong> Гарвардская архитектура (раздельные кэши), дублирование блоков.
+                </div>
+            </div>
+
+            <div id="hazard2" class="tab-content">
+                <h4>Конфликты по данным (Data Hazards)</h4>
+                <p><strong>Причина:</strong> Инструкция зависит от результата предыдущей, который ещё не готов.</p>
+                <pre><code><span class="comment">// RAW (Read After Write) — самый частый</span>
+ADD R1, R2, R3  <span class="comment">// R1 = R2 + R3</span>
+SUB R4, R1, R5  <span class="comment">// Нужен R1, но он ещё в конвейере!</span></code></pre>
+                <div class="success-box">
+                    <strong>Решения:</strong>
+                    <ul>
+                        <li><strong>Forwarding (обход):</strong> Передача данных напрямую из EX в EX, минуя WB</li>
+                        <li><strong>Stalling (остановка):</strong> Вставка пустых тактов (пузырьков)</li>
+                        <li><strong>Переупорядочивание:</strong> Компилятор/процессор меняет порядок независимых команд</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="hazard3" class="tab-content">
+                <h4>Конфликты по управлению (Control Hazards)</h4>
+                <p><strong>Причина:</strong> Условный переход — не знаем, куда идти, пока не вычислим условие.</p>
+                <pre><code>CMP R1, R2      <span class="comment">// Сравнение</span>
+JE Label        <span class="comment">// Переход, если равны — но результат CMP ещё не готов!</span>
+ADD R3, R4, R5  <span class="comment">// Что делать с этой командой? Выполнять или нет?</span></code></pre>
+                <div class="success-box">
+                    <strong>Решения:</strong>
+                    <ul>
+                        <li><strong>Branch Prediction (предсказание переходов):</strong> Процессор угадывает направление и продолжает выполнение спекулятивно</li>
+                        <li><strong>Branch Delay Slot:</strong> Команда после перехода выполняется всегда (MIPS)</li>
+                        <li><strong>Predication:</strong> Условное выполнение команд (ARM)</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="warning-box" style="margin-top: 20px;">
+                <strong>⚠️ Важно:</strong> Современные процессоры (Intel, AMD) имеют конвейеры глубиной 14-20 ступеней! Чем глубже конвейер, тем выше тактовая частота, но тем дороже промахи предсказания переходов.
+            </div>
+
+            <div class="quiz-container">
+                <h3>🎯 Проверьте себя</h3>
+                <div class="quiz-question" data-answer="2">
+                    <h4>Вопрос 3: Какое теоретическое ускорение даёт 5-ступенчатый конвейер для 100 инструкций?</h4>
+                    <div class="quiz-options">
+                        <div class="quiz-option" onclick="checkAnswer(this, 0)">A) 2×</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 1)">B) 5×</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 2)">C) ≈4.8× (близко к 5×)</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 3)">D) 10×</div>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Параллелизм и суперскалярность -->
+        <section id="section4" class="section">
+            <h2>⚡ 4. Параллелизм вычислений</h2>
+
+            <div class="info-box">
+                <strong>Суперскалярная архитектура</strong> — это архитектура, в которой процессор может начать выполнение нескольких инструкций за один такт благодаря наличию нескольких исполнительных блоков.
+            </div>
+
+            <h3>4.1. Классификация по Флинну</h3>
+
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Тип</th>
+                        <th>Расшифровка</th>
+                        <th>Описание</th>
+                        <th>Примеры</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>SISD</strong></td>
+                        <td>Single Instruction, Single Data</td>
+                        <td>Одна команда обрабатывает одно данное</td>
+                        <td>Классические скалярные процессоры</td>
+                    </tr>
+                    <tr>
+                        <td><strong>SIMD</strong></td>
+                        <td>Single Instruction, Multiple Data</td>
+                        <td>Одна команда обрабатывает несколько данных</td>
+                        <td>SSE, AVX, GPU (частично)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>MISD</strong></td>
+                        <td>Multiple Instruction, Single Data</td>
+                        <td>Несколько команд обрабатывают одно данное</td>
+                        <td>Редко (отказоустойчивые системы)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>MIMD</strong></td>
+                        <td>Multiple Instruction, Multiple Data</td>
+                        <td>Несколько команд обрабатывают разные данные</td>
+                        <td>Многоядерные CPU, кластеры</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>4.2. Суперскалярность vs Конвейер</h3>
+
+            <div class="warning-box">
+                <strong>Различие:</strong>
+                <ul>
+                    <li><strong>Конвейер:</strong> Параллелизм на уровне <em>стадий</em> одной инструкции (ILP внутри инструкции)</li>
+                    <li><strong>Суперскалярность:</strong> Параллелизм на уровне <em>инструкций</em> — выполнение нескольких инструкций одновременно (ILP между инструкциями)</li>
+                </ul>
+            </div>
+
+            <div class="diagram-container">
+                <h4 style="text-align: center; margin-bottom: 20px;">Пример: 2-way суперскалярный процессор</h4>
+                <pre style="text-align: left;">
+Такт 1:  [IF: Inst1] [IF: Inst2]  (выбираются 2 команды)
+Такт 2:  [ID: Inst1] [ID: Inst2]  [IF: Inst3] [IF: Inst4]
+Такт 3:  [EX: Inst1] [EX: Inst2]  [ID: Inst3] [ID: Inst4]  [IF: Inst5] [IF: Inst6]
+...
+
+<strong>Throughput (пропускная способность) = 2 инструкции/такт!</strong>
+                </pre>
+            </div>
+
+            <h3>4.3. Динамическое исполнение (Out-of-Order Execution)</h3>
+
+            <div class="info-box">
+                Современные процессоры выполняют инструкции <strong>не по порядку</strong>, чтобы избежать простоев:
+            </div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('ooo1')">Предсказание переходов</button>
+                <button class="tab" onclick="showTab('ooo2')">Анализ зависимостей</button>
+                <button class="tab" onclick="showTab('ooo3')">Спекулятивное выполнение</button>
+            </div>
+
+            <div id="ooo1" class="tab-content active">
+                <h4>Branch Prediction (Предсказание переходов)</h4>
+                <p>Процессор пытается предугадать результат условного перехода, используя:</p>
+                <ul>
+                    <li><strong>Статическое предсказание:</strong> «Назад всегда переходим (циклы), вперёд — никогда»</li>
+                    <li><strong>Динамическое предсказание:</strong> История последних переходов (1-бит, 2-бит счётчики)</li>
+                    <li><strong>Коррелирующие предикторы:</strong> Учитывают несколько последних переходов</li>
+                    <li><strong>Tournament predictor:</strong> Комбинация нескольких алгоритмов</li>
+                </ul>
+                <div class="success-box">
+                    <strong>Точность:</strong> Современные процессоры предсказывают переходы с точностью >95%!
+                </div>
+            </div>
+
+            <div id="ooo2" class="tab-content">
+                <h4>Data Flow Analysis (Анализ потока данных)</h4>
+                <p>Процессор строит граф зависимостей между инструкциями:</p>
+                <pre><code><span class="comment">// Эти инструкции независимы — можно выполнять параллельно!</span>
+ADD R1, R2, R3  <span class="comment">// R1 = R2 + R3</span>
+MUL R4, R5, R6  <span class="comment">// R4 = R5 * R6 (не зависит от R1)</span>
+SUB R7, R8, R9  <span class="comment">// R7 = R8 - R9 (тоже независима)</span>
+
+<span class="comment">// А эта зависит от первой — выполнится только после неё</span>
+ADD R10, R1, R4 <span class="comment">// R10 = R1 + R4 (зависит от R1 и R4)</span></code></pre>
+            </div>
+
+            <div id="ooo3" class="tab-content">
+                <h4>Speculative Execution (Спекулятивное выполнение)</h4>
+                <p>Процессор начинает выполнять команды <em>до того</em>, как точно известно, нужны ли они:</p>
+                <pre><code><span class="keyword">if</span> (condition) {
+    <span class="comment">// Процессор предсказал, что condition = true</span>
+    <span class="comment">// и начал выполнять этот код заранее</span>
+    DoSomething();
+} <span class="keyword">else</span> {
+    <span class="comment">// Если предсказание неверно — отбросить результаты</span>
+    DoOther();
+}</code></pre>
+                <div class="warning-box">
+                    <strong>⚠️ Уязвимости Spectre/Meltdown</strong> эксплуатируют именно спекулятивное выполнение и предсказание переходов!
+                </div>
+            </div>
+
+            <h3>4.4. Матричные и векторные процессоры</h3>
+
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Характеристика</th>
+                        <th>Векторный процессор</th>
+                        <th>Матричный процессор</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Принцип</strong></td>
+                        <td>Одна операция над вектором данных</td>
+                        <td>Одна операция над матрицей данных</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Классификация Флинна</strong></td>
+                        <td>SIMD</td>
+                        <td>SIMD (с более сложной топологией)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Пример команды</strong></td>
+                        <td>VADD V1, V2, V3 (складывает два вектора)</td>
+                        <td>MMUL M1, M2, M3 (умножает матрицы)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Применение</strong></td>
+                        <td>Научные вычисления, обработка сигналов</td>
+                        <td>Нейросети, глубокое обучение, графика</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Примеры</strong></td>
+                        <td>Cray-1, NEC SX, современные CPU (AVX-512)</td>
+                        <td>Google TPU, NVIDIA Tensor Cores, Intel AMX</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="quiz-container">
+                <h3>🎯 Проверьте себя</h3>
+                <div class="quiz-question" data-answer="1">
+                    <h4>Вопрос 4: К какому типу по Флинну относятся SSE/AVX инструкции?</h4>
+                    <div class="quiz-options">
+                        <div class="quiz-option" onclick="checkAnswer(this, 0)">A) SISD</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 1)">B) SIMD</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 2)">C) MISD</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 3)">D) MIMD</div>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 5: SIMD -->
+        <section id="section5" class="section">
+            <h2>🔢 5. Векторные операции (SIMD)</h2>
+
+            <div class="info-box">
+                <strong>SIMD (Single Instruction, Multiple Data)</strong> — одна команда обрабатывает несколько элементов данных параллельно, используя широкие регистры.
+            </div>
+
+            <h3>5.1. Эволюция SIMD в x86</h3>
+
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Технология</th>
+                        <th>Год</th>
+                        <th>Разрядность</th>
+                        <th>Типы данных</th>
+                        <th>Регистры</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>MMX</strong></td>
+                        <td>1997</td>
+                        <td>64 бит</td>
+                        <td>8×8, 4×16, 2×32 целых</td>
+                        <td>MM0-MM7 (совмещены с FPU)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>SSE</strong></td>
+                        <td>1999</td>
+                        <td>128 бит</td>
+                        <td>4×float</td>
+                        <td>XMM0-XMM7 (XMM15 в x64)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>SSE2</strong></td>
+                        <td>2001</td>
+                        <td>128 бит</td>
+                        <td>2×double, целые</td>
+                        <td>XMM0-XMM15</td>
+                    </tr>
+                    <tr>
+                        <td><strong>AVX</strong></td>
+                        <td>2011</td>
+                        <td>256 бит</td>
+                        <td>8×float, 4×double</td>
+                        <td>YMM0-YMM15</td>
+                    </tr>
+                    <tr>
+                        <td><strong>AVX2</strong></td>
+                        <td>2013</td>
+                        <td>256 бит</td>
+                        <td>+ целочисленные операции</td>
+                        <td>YMM0-YMM15</td>
+                    </tr>
+                    <tr>
+                        <td><strong>AVX-512</strong></td>
+                        <td>2016</td>
+                        <td>512 бит</td>
+                        <td>16×float, 8×double</td>
+                        <td>ZMM0-ZMM31</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>5.2. Интерактивная демонстрация SIMD</h3>
+
+            <div class="simd-demo">
+                <h4 style="text-align: center; margin-bottom: 20px;">Сложение массивов: Скалярный vs SIMD</h4>
+                
+                <div style="background: #f5f5f5; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                    <h4 style="color: #667eea;">Скалярный способ (1 операция за раз):</h4>
+                    <div class="operation-label">Массив A:</div>
+                    <div class="operation-row" id="scalar-a"></div>
+                    <div class="operation-label">Массив B:</div>
+                    <div class="operation-row" id="scalar-b"></div>
+                    <div class="operation-label">Результат (A + B):</div>
+                    <div class="operation-row" id="scalar-result"></div>
+                    <p style="text-align: center; margin-top: 15px; font-weight: bold;">
+                        Количество операций: <span id="scalar-ops">4</span> 
+                        | Тактов: <span id="scalar-cycles">4</span>
+                    </p>
+                </div>
+
+                <div style="background: #f5f5f5; padding: 20px; border-radius: 10px;">
+                    <h4 style="color: #4caf50;">SIMD способ (4 операции за раз с SSE):</h4>
+                    <div class="operation-label">Вектор A (4 элемента):</div>
+                    <div class="operation-row" id="simd-a"></div>
+                    <div class="operation-label">Вектор B (4 элемента):</div>
+                    <div class="operation-row" id="simd-b"></div>
+                    <div class="operation-label">Результат (A + B) — одна команда!</div>
+                    <div class="operation-row" id="simd-result"></div>
+                    <p style="text-align: center; margin-top: 15px; font-weight: bold;">
+                        Количество операций: <span id="simd-ops">1</span> 
+                        | Тактов: <span id="simd-cycles">1</span>
+                        | <span style="color: #4caf50;">Ускорение: 4×</span>
+                    </p>
+                </div>
+
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="nav-btn" onclick="animateSIMD()">🎬 Показать анимацию</button>
+                </div>
+            </div>
+
+            <h3>5.3. Пример кода на C#</h3>
+
+            <pre><code><span class="keyword">using</span> System.Numerics;
+
+<span class="comment">// Скалярное сложение</span>
+<span class="keyword">float</span>[] a = <span class="keyword">new float</span>[] { <span class="number">1.0f</span>, <span class="number">2.0f</span>, <span class="number">3.0f</span>, <span class="number">4.0f</span> };
+<span class="keyword">float</span>[] b = <span class="keyword">new float</span>[] { <span class="number">5.0f</span>, <span class="number">6.0f</span>, <span class="number">7.0f</span>, <span class="number">8.0f</span> };
+<span class="keyword">float</span>[] result = <span class="keyword">new float</span>[<span class="number">4</span>];
+
+<span class="keyword">for</span> (<span class="keyword">int</span> i = <span class="number">0</span>; i < <span class="number">4</span>; i++)
+    result[i] = a[i] + b[i];  <span class="comment">// 4 операции</span>
+
+<span class="comment">// SIMD сложение</span>
+Vector&lt;<span class="keyword">float</span>&gt; va = <span class="keyword">new</span> Vector&lt;<span class="keyword">float</span>&gt;(a);
+Vector&lt;<span class="keyword">float</span>&gt; vb = <span class="keyword">new</span> Vector&lt;<span class="keyword">float</span>&gt;(b);
+Vector&lt;<span class="keyword">float</span>&gt; vresult = va + vb;  <span class="comment">// 1 операция! (JIT сгенерирует VADDPS/ADDPS)</span>
+
+vresult.CopyTo(result);
+
+Console.WriteLine(<span class="string">$"SIMD поддерживается: {Vector.IsHardwareAccelerated}"</span>);
+Console.WriteLine(<span class="string">$"Элементов в векторе: {Vector&lt;float&gt;.Count}"</span>);  <span class="comment">// 4, 8 или 16 в зависимости от CPU</span></code></pre>
+
+            <div class="success-box">
+                <strong>Когда использовать SIMD:</strong>
+                <ul>
+                    <li>Обработка изображений (пиксели обрабатываются независимо)</li>
+                    <li>Научные вычисления (матрицы, векторы)</li>
+                    <li>Кодирование/декодирование аудио/видео</li>
+                    <li>Криптография (параллельная обработка блоков)</li>
+                    <li>Физические симуляции (частицы, коллизии)</li>
+                </ul>
+            </div>
+
+            <div class="warning-box">
+                <strong>⚠️ Ограничения SIMD:</strong>
+                <ul>
+                    <li>Данные должны быть <strong>выровнены</strong> (aligned) в памяти (кратно 16/32/64 байт)</li>
+                    <li>Не подходит для алгоритмов с зависимостями между элементами</li>
+                    <li>Не все операции доступны (например, деление медленное)</li>
+                    <li>AVX-512 может снижать частоту процессора (thermal throttling)</li>
+                </ul>
+            </div>
+
+            <div class="quiz-container">
+                <h3>🎯 Проверьте себя</h3>
+                <div class="quiz-question" data-answer="2">
+                    <h4>Вопрос 5: Сколько float-значений может обработать одна AVX-команда?</h4>
+                    <div class="quiz-options">
+                        <div class="quiz-option" onclick="checkAnswer(this, 0)">A) 2</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 1)">B) 4 (как SSE)</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 2)">C) 8</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 3)">D) 16 (как AVX-512)</div>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 6: Hyper-Threading -->
+        <section id="section6" class="section">
+            <h2>🧵 6. Технология Hyper-Threading (SMT)</h2>
+
+            <div class="info-box">
+                <strong>Hyper-Threading (Intel) = SMT (Simultaneous Multithreading)</strong> — технология, позволяющая одному физическому ядру выполнять два потока команд одновременно.
+            </div>
+
+            <h3>6.1. Принцип работы</h3>
+
+            <div class="ht-demo">
+                <div class="diagram-container">
+                    <h4 style="text-align: center; margin-bottom: 20px;">Одно физическое ядро с Hyper-Threading</h4>
+                    
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <strong>Дублируются (для каждого потока):</strong><br>
+                        <span class="tooltip">Архитектурные регистры
+                            <span class="tooltiptext">RAX, RBX, RCX и т.д. — каждый поток имеет свой набор</span>
+                        </span>,
+                        <span class="tooltip">RIP
+                            <span class="tooltiptext">Указатель команд — каждый поток в своём месте кода</span>
+                        </span>,
+                        <span class="tooltip">APIC
+                            <span class="tooltiptext">Контроллер прерываний для каждого потока</span>
+                        </span>
+                    </div>
+                    
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <strong>Разделяются (между потоками):</strong><br>
+                        <span class="tooltip">Кэши L1/L2/L3
+                            <span class="tooltiptext">Один кэш на оба потока — могут конфликтовать</span>
+                        </span>,
+                        <span class="tooltip">Исполнительные блоки (ALU, FPU, AGU)
+                            <span class="tooltiptext">Один набор АЛУ на два потока</span>
+                        </span>,
+                        <span class="tooltip">Блок предсказания переходов
+                            <span class="tooltiptext">Общий предиктор</span>
+                        </span>
+                    </div>
+                </div>
+
+                <h4 style="text-align: center; margin: 30px 0 20px 0;">Интерактивная симуляция</h4>
+                
+                <div class="core-container">
+                    <div class="core">
+                        <div class="core-title">🔴 Ядро без HT (1 поток)</div>
+                        <div class="thread" id="single-thread">
+                            <div style="font-weight: bold; margin-bottom: 5px;">Поток 1</div>
+                            <div>Загрузка: <span id="single-load">0</span>%</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="single-progress"></div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 15px; text-align: center; color: #666;">
+                            Простаивающие ресурсы: <span id="single-idle">~50%</span>
+                        </div>
+                    </div>
+
+                    <div class="core">
+                        <div class="core-title">🟢 Ядро с HT (2 потока)</div>
+                        <div class="thread" id="ht-thread1">
+                            <div style="font-weight: bold; margin-bottom: 5px;">Поток 1</div>
+                            <div>Загрузка: <span id="ht1-load">0</span>%</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="ht1-progress"></div>
+                            </div>
+                        </div>
+                        <div class="thread" id="ht-thread2">
+                            <div style="font-weight: bold; margin-bottom: 5px;">Поток 2</div>
+                            <div>Загрузка: <span id="ht2-load">0</span>%</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="ht2-progress"></div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 15px; text-align: center; color: #666;">
+                            Простаивающие ресурсы: <span id="ht-idle">~20%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="nav-btn" onclick="startHTDemo()">▶️ Запустить симуляцию</button>
+                    <button class="nav-btn" onclick="stopHTDemo()">⏸️ Остановить</button>
+                </div>
+            </div>
+
+            <h3>6.2. Преимущества и недостатки</h3>
+
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Преимущества ✅</th>
+                        <th>Недостатки ❌</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Увеличение утилизации ресурсов ядра (меньше простоев)</td>
+                        <td>Прирост производительности 15-30%, не 100%</td>
+                    </tr>
+                    <tr>
+                        <td>Эффективно при workload с частыми промахами в кэш</td>
+                        <td>Потоки конкурируют за кэш → могут мешать друг другу</td>
+                    </tr>
+                    <tr>
+                        <td>Почти бесплатно для процессора (5% дополнительной площади)</td>
+                        <td>При вычислительно-интенсивных задачах может быть медленнее</td>
+                    </tr>
+                    <tr>
+                        <td>Улучшает отзывчивость многозадачной системы</td>
+                        <td>Уязвимости безопасности (cache timing attacks)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>6.3. HT vs Реальная многоядерность</h3>
+
+            <div class="warning-box">
+                <strong>4-ядерный процессор с HT = 4 физических ядра + 8 логических процессоров</strong>
+                <ul>
+                    <li><strong>ОС видит:</strong> 8 процессоров</li>
+                    <li><strong>Реальное ускорение:</strong> Обычно 1.2-1.3× относительно 4 физических ядер</li>
+                    <li><strong>Сравнение с 8 реальными ядрами:</strong> 8 физических ядер ~в 2 раза быстрее!</li>
+                </ul>
+            </div>
+
+            <pre><code><span class="comment">// C# код для определения числа физических и логических ядер:</span>
+<span class="keyword">using</span> System.Management;
+
+<span class="keyword">int</span> logicalProcessors = Environment.ProcessorCount;
+
+<span class="keyword">var</span> searcher = <span class="keyword">new</span> ManagementObjectSearcher(
+    <span class="string">"SELECT NumberOfCores, NumberOfLogicalProcessors FROM Win32_Processor"</span>);
+
+<span class="keyword">foreach</span> (<span class="keyword">var</span> obj <span class="keyword">in</span> searcher.Get())
+{
+    <span class="keyword">int</span> cores = Convert.ToInt32(obj[<span class="string">"NumberOfCores"</span>]);
+    <span class="keyword">int</span> logical = Convert.ToInt32(obj[<span class="string">"NumberOfLogicalProcessors"</span>]);
+    
+    <span class="keyword">bool</span> hyperThreading = logical > cores;
+    
+    Console.WriteLine(<span class="string">$"Физических ядер: {cores}"</span>);
+    Console.WriteLine(<span class="string">$"Логических процессоров: {logical}"</span>);
+    Console.WriteLine(<span class="string">$"Hyper-Threading: {(hyperThreading ? "Включён" : "Выключен")}"</span>);
+}</code></pre>
+
+            <div class="success-box">
+                <strong>💡 Рекомендации для разработчиков:</strong>
+                <ul>
+                    <li>Для CPU-bound задач: создавайте потоков = числу физических ядер</li>
+                    <li>Для I/O-bound задач: можно создавать больше потоков (используем HT)</li>
+                    <li>Используйте <code>Environment.ProcessorCount</code> как верхнюю границу</li>
+                    <li>Тестируйте на реальном оборудовании!</li>
+                </ul>
+            </div>
+
+            <div class="quiz-container">
+                <h3>🎯 Проверьте себя</h3>
+                <div class="quiz-question" data-answer="1">
+                    <h4>Вопрос 6: Какие компоненты НЕ дублируются при Hyper-Threading?</h4>
+                    <div class="quiz-options">
+                        <div class="quiz-option" onclick="checkAnswer(this, 0)">A) Архитектурные регистры (RAX, RBX...)</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 1)">B) Кэш L1/L2</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 2)">C) Указатель инструкций RIP</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 3)">D) Регистр RFLAGS</div>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 7: Режимы работы процессора -->
+        <section id="section7" class="section">
+            <h2>🔐 7. Режимы работы процессора x86</h2>
+
+            <div class="info-box">
+                Процессоры x86 могут работать в нескольких режимах, обеспечивающих совместимость с прошлым и защиту памяти.
+            </div>
+
+            <h3>7.1. Сравнительная таблица режимов</h3>
+
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Характеристика</th>
+                        <th>Real Mode</th>
+                        <th>Protected Mode</th>
+                        <th>Virtual 8086 Mode</th>
+                        <th>Long Mode (64-bit)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Разрядность адресации</strong></td>
+                        <td>20 бит</td>
+                        <td>32 бит</td>
+                        <td>32 бит</td>
+                        <td>48 бит (теоретически 64)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Максимум памяти</strong></td>
+                        <td>1 МБ (2²⁰)</td>
+                        <td>4 ГБ (2³²)</td>
+                        <td>4 ГБ</td>
+                        <td>256 ТБ (2⁴⁸)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Формирование адреса</strong></td>
+                        <td>Сегмент×16 + Смещение</td>
+                        <td>Селектор → Дескриптор → База+Смещение</td>
+                        <td>Как Real, но с защитой</td>
+                        <td>Flat (сегментация отключена)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Защита памяти</strong></td>
+                        <td>❌ Нет</td>
+                        <td>✅ Полная (кольца 0-3)</td>
+                        <td>✅ Частичная</td>
+                        <td>✅ Полная + NX bit</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Многозадачность</strong></td>
+                        <td>❌ Нет</td>
+                        <td>✅ Да (аппаратная)</td>
+                        <td>✅ Да</td>
+                        <td>✅ Да</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Уровни привилегий</strong></td>
+                        <td>Нет (все команды доступны)</td>
+                        <td>Ring 0-3 (4 уровня)</td>
+                        <td>Ring 3 (эмуляция Real Mode)</td>
+                        <td>Ring 0-3</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Когда используется</strong></td>
+                        <td>При загрузке ПК, DOS, BIOS</td>
+                        <td>Windows, Linux (32-bit)</td>
+                        <td>Запуск DOS-программ в Windows</td>
+                        <td>Современные 64-битные ОС</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>7.2. Реальный режим (Real Mode)</h3>
+
+            <div class="warning-box">
+                <strong>Особенности:</strong>
+                <ul>
+                    <li>Режим процессора Intel 8086 (1978 год)</li>
+                    <li>Любая программа может выполнять любые команды (в том числе привилегированные)</li>
+                    <li>Прямой доступ к любой области памяти и портам ввода-вывода</li>
+                    <li>Одна программа может "убить" всю систему</li>
+                    <li>Используется только при загрузке, затем ОС переключается в Protected/Long Mode</li>
+                </ul>
+            </div>
+
+            <div class="diagram-container">
+                <h4 style="text-align: center; margin-bottom: 15px;">Формирование адреса в Real Mode:</h4>
+                <pre style="text-align: center; font-size: 1.1em;">
+<strong>Физический адрес = (Сегмент × 16) + Смещение</strong>
+
+Пример: [1234h:5678h]
+= (0x1234 × 16) + 0x5678
+= 0x12340 + 0x5678
+= <strong>0x179B8</strong> (адрес в памяти)
+                </pre>
+            </div>
+
+            <h3>7.3. Защищённый режим (Protected Mode)</h3>
+
+            <div class="success-box">
+                <strong>Ключевые нововведения:</strong>
+                <ul>
+                    <li><strong>Виртуальная память:</strong> Каждая программа в своём адресном пространстве</li>
+                    <li><strong>Кольца защиты (Rings):</strong> 4 уровня привилегий (0 = ядро, 3 = приложения)</li>
+                    <li><strong>Сегментация:</strong> Гибкое разделение памяти на сегменты с разными правами</li>
+                    <li><strong>Страничная адресация (Paging):</strong> Виртуальная память страницами по 4 КБ</li>
+                    <li><strong>Аппаратная многозадачность:</strong> Task State Segment (TSS)</li>
+                </ul>
+            </div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('pm1')">GDT</button>
+                <button class="tab" onclick="showTab('pm2')">Дескрипторы</button>
+                <button class="tab" onclick="showTab('pm3')">Кольца защиты</button>
+                <button class="tab" onclick="showTab('pm4')">Страничная адресация</button>
+            </div>
+
+            <div id="pm1" class="tab-content active">
+                <h4>GDT (Global Descriptor Table)</h4>
+                <p>Таблица дескрипторов сегментов, расположенная в памяти. Указатель на неё хранится в регистре GDTR.</p>
+                <pre><code><span class="comment">// Структура дескриптора сегмента (8 байт):</span>
+Limit (0-15)          <span class="comment">// Биты 0-15: Размер сегмента (младшие 16 бит)</span>
+Base Address (0-15)   <span class="comment">// Биты 16-31: Базовый адрес (младшие 16 бит)</span>
+Base Address (16-23)  <span class="comment">// Биты 32-39: Базовый адрес (средние 8 бит)</span>
+Access Byte           <span class="comment">// Бит 40-47: Права доступа, DPL, тип сегмента</span>
+Limit (16-19) + Flags <span class="comment">// Биты 48-55: Старшие биты лимита + флаги</span>
+Base Address (24-31)  <span class="comment">// Биты 56-63: Базовый адрес (старшие 8 бит)</span></code></pre>
+            </div>
+
+            <div id="pm2" class="tab-content">
+                <h4>Дескрипторы сегментов</h4>
+                <p><strong>Селектор сегмента (16 бит):</strong></p>
+                <ul>
+                    <li><strong>Биты 0-1:</strong> RPL (Requested Privilege Level) — запрашиваемый уровень привилегий</li>
+                    <li><strong>Бит 2:</strong> TI (Table Indicator) — 0 = GDT, 1 = LDT</li>
+                    <li><strong>Биты 3-15:</strong> Индекс в GDT/LDT</li>
+                </ul>
+                <p><strong>Access Byte в дескрипторе:</strong></p>
+                <ul>
+                    <li><strong>Бит 7:</strong> P (Present) — сегмент присутствует в памяти</li>
+                    <li><strong>Биты 5-6:</strong> DPL (Descriptor Privilege Level) — уровень привилегий сегмента</li>
+                    <li><strong>Бит 4:</strong> S — 0 = системный, 1 = код/данные</li>
+                    <li><strong>Биты 0-3:</strong> Тип (код/данные, читаемый/исполняемый и т.д.)</li>
+                </ul>
+            </div>
+
+            <div id="pm3" class="tab-content">
+                <h4>Кольца защиты (Protection Rings)</h4>
+                <div style="text-align: center; margin: 20px 0;">
+                    <svg width="400" height="400" viewBox="0 0 400 400">
+                        <circle cx="200" cy="200" r="180" fill="#ff6b6b" opacity="0.3"/>
+                        <circle cx="200" cy="200" r="135" fill="#feca57" opacity="0.3"/>
+                        <circle cx="200" cy="200" r="90" fill="#48dbfb" opacity="0.3"/>
+                        <circle cx="200" cy="200" r="45" fill="#1dd1a1" opacity="0.5"/>
+                        
+                        <text x="200" y="210" font-size="20" font-weight="bold" text-anchor="middle" fill="white">Ring 0</text>
+                        <text x="200" y="230" font-size="14" text-anchor="middle" fill="white">Ядро ОС</text>
+                        
+                        <text x="200" y="280" font-size="18" text-anchor="middle">Ring 1/2</text>
+                        <text x="200" y="300" font-size="12" text-anchor="middle">Драйверы</text>
+                        
+                        <text x="140" y="350" font-size="18" text-anchor="middle">Ring 3</text>
+                        <text x="140" y="370" font-size="12" text-anchor="middle">Приложения</text>
+                    </svg>
+                </div>
+                <ul>
+                    <li><strong>Ring 0 (Ядро):</strong> Полный доступ ко всему (ядро ОС, драйверы режима ядра)</li>
+                    <li><strong>Ring 1-2:</strong> Редко используются (теоретически — драйверы устройств)</li>
+                    <li><strong>Ring 3 (Пользователь):</strong> Ограниченный доступ (обычные программы)</li>
+                </ul>
+                <div class="warning-box">
+                    <strong>Правила:</strong>
+                    <ul>
+                        <li>Код с CPL=3 не может напрямую обратиться к сегменту с DPL=0</li>
+                        <li>Для перехода в Ring 0 нужен системный вызов (INT 0x80, SYSCALL, SYSENTER)</li>
+                        <li>Попытка нарушить защиту → General Protection Fault (GPF, исключение #13)</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="pm4" class="tab-content">
+                <h4>Страничная адресация (Paging)</h4>
+                <p>Виртуальный адрес преобразуется в физический через таблицы страниц:</p>
+                <pre style="font-size: 0.9em;">
+32-битный адрес разбивается на:
+┌──────────┬──────────┬──────────────┐
+│ Dir (10) │ Table (10)│  Offset (12) │  
+└──────────┴──────────┴──────────────┘
+     ↓           ↓            ↓
+  Индекс в   Индекс в    Смещение
+  Page Dir   Page Table  в странице
+
+CR3 → Page Directory → Page Table → Физическая страница (4 КБ)
+                </pre>
+                <p><strong>Преимущества:</strong></p>
+                <ul>
+                    <li>Изоляция процессов (каждый процесс — свои таблицы страниц)</li>
+                    <li>Виртуальной памяти больше физической (swap на диск)</li>
+                    <li>Защита страниц (R/W/X биты, NX bit — запрет выполнения)</li>
+                </ul>
+            </div>
+
+            <h3>7.4. Виртуальный реальный режим (Virtual 8086 Mode)</h3>
+
+            <div class="info-box">
+                <strong>V86 Mode</strong> — режим, в котором процессор эмулирует Real Mode в рамках Protected Mode:
+                <ul>
+                    <li>Позволяет запускать DOS-программы в многозадачной ОС (например, в Windows 95/98)</li>
+                    <li>Программа думает, что она в Real Mode, но на самом деле в Ring 3</li>
+                    <li>Попытка выполнить привилегированную команду → прерывание, перехватывается ОС</li>
+                    <li>ОС эмулирует выполнение и возвращает управление</li>
+                </ul>
+            </div>
+
+            <h3>7.5. Long Mode (64-битный режим)</h3>
+
+            <div class="success-box">
+                <strong>Изменения в 64-битном режиме:</strong>
+                <ul>
+                    <li><strong>Сегментация практически отключена:</strong> Flat memory model (база=0, лимит=максимум)</li>
+                    <li><strong>48-битная адресация:</strong> Виртуальное пространство до 256 ТБ</li>
+                    <li><strong>Больше регистров:</strong> RAX-R15 (16 регистров общего назначения)</li>
+                    <li><strong>XMM0-XMM15:</strong> 16 SIMD-регистров (вместо 8 в 32-bit)</li>
+                    <li><strong>RIP-relative адресация:</strong> Позиционно-независимый код (PIC)</li>
+                    <li><strong>NX bit:</strong> Защита от выполнения данных (DEP в Windows)</li>
+                </ul>
+            </div>
+
+            <div class="quiz-container">
+                <h3>🎯 Проверьте себя</h3>
+                <div class="quiz-question" data-answer="2">
+                    <h4>Вопрос 7: В каком кольце защиты работает обычное пользовательское приложение?</h4>
+                    <div class="quiz-options">
+                        <div class="quiz-option" onclick="checkAnswer(this, 0)">A) Ring 0</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 1)">B) Ring 1</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 2)">C) Ring 3</div>
+                        <div class="quiz-option" onclick="checkAnswer(this, 3)">D) Ring -1 (SMM)</div>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+            </div>
+
+            <div class="info-box" style="margin-top: 30px;">
+                <h3 style="margin-bottom: 15px;">🎉 Поздравляем!</h3>
+                <p>Вы изучили основы архитектуры процессора. Теперь вы знаете:</p>
+                <ul>
+                    <li>✅ Как устроены системы команд (CISC vs RISC)</li>
+                    <li>✅ Какие бывают регистры и зачем они нужны</li>
+                    <li>✅ Как работает конвейер и суперскалярность</li>
+                    <li>✅ Что такое SIMD и как он ускоряет вычисления</li>
+                    <li>✅ Как Hyper-Threading увеличивает производительность</li>
+                    <li>✅ Какие режимы работы есть у процессора x86</li>
+                </ul>
+                <p style="margin-top: 15px;"><strong>Следующий шаг:</strong> Выполните практические задания на C# и закрепите знания!</p>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // ===========================
+        // NAVIGATION & PROGRESS
+        // ===========================
+        function showSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+            });
+            
+            // Show selected section
+            document.getElementById(sectionId).classList.add('active');
+            
+            // Update navigation buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Mark as visited
+            const checkbox = document.querySelector(`.progress-checkbox[data-section="${sectionId}"]`);
+            if (checkbox) {
+                checkbox.classList.add('checked');
+            }
+
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Progress checkboxes click
+        document.querySelectorAll('.progress-checkbox').forEach(checkbox => {
+            checkbox.addEventListener('click', function() {
+                this.classList.toggle('checked');
+            });
+        });
+
+        // ===========================
+        // TABS
+        // ===========================
+        function showTab(tabId) {
+            const parent = event.target.closest('.section');
+            
+            parent.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            parent.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            event.target.classList.add('active');
+            parent.querySelector(`#${tabId}`).classList.add('active');
+        }
+
+        // ===========================
+        // CPU DIAGRAM
+        // ===========================
+        let currentDetail = null;
+
+        function toggleCpuDetail(detailId) {
+            const detail = document.getElementById(detailId);
+            
+            // Hide current if clicking same
+            if (currentDetail === detailId) {
+                detail.classList.remove('active');
+                document.querySelectorAll('.cpu-block').forEach(block => {
+                    block.classList.remove('selected');
+                });
+                currentDetail = null;
+                return;
+            }
+            
+            // Hide all details
+            document.querySelectorAll('.cpu-detail').forEach(d => {
+                d.classList.remove('active');
+            });
+            
+            // Remove selection from all blocks
+            document.querySelectorAll('.cpu-block').forEach(block => {
+                block.classList.remove('selected');
+            });
+            
+            // Show selected
+            detail.classList.add('active');
+            event.target.closest('.cpu-block').classList.add('selected');
+            currentDetail = detailId;
+        }
+
+        // ===========================
+        // QUIZ
+        // ===========================
+        const quizAnswers = {
+            0: { // Question 1
+                correct: 2,
+                feedback: {
+                    correct: "✅ Правильно! RISC использует команды фиксированной длины (обычно 4 байта), что упрощает декодирование и повышает эффективность конвейера.",
+                    incorrect: "❌ Неверно. CISC и x86 используют команды переменной длины (1-15 байт). Правильный ответ: RISC."
+                }
+            },
+            1: { // Question 2
+                correct: 1,
+                feedback: {
+                    correct: "✅ Правильно! RSP (Stack Pointer) указывает на вершину стека. Изменяется командами PUSH/POP/CALL/RET.",
+                    incorrect: "❌ Неверно. RBP — база кадра стека, RIP — указатель инструкций, RAX — аккумулятор. Правильный ответ: RSP."
+                }
+            },
+            2: { // Question 3
+                correct: 2,
+                feedback: {
+                    correct: "✅ Правильно! Теоретически: (5+100-1)/(100) = 104/100 ≈ 1.04, но реально ~4.8× из-за заполнения и опустошения конвейера.",
+                    incorrect: "❌ Неверно. Формула: Ускорение ≈ n × stages / (n + stages - 1). Для 100 команд и 5 стадий ≈ 4.8×."
+                }
+            },
+            3: { // Question 4
+                correct: 1,
+                feedback: {
+                    correct: "✅ Правильно! SSE/AVX — это SIMD (Single Instruction, Multiple Data). Одна команда обрабатывает вектор данных.",
+                    incorrect: "❌ Неверно. SISD — скалярные операции, MISD — редко используется, MIMD — многоядерность. Правильный ответ: SIMD."
+                }
+            },
+            4: { // Question 5
+                correct: 2,
+                feedback: {
+                    correct: "✅ Правильно! AVX использует 256-битные регистры YMM, что позволяет обработать 8 float (8×32=256 бит) за одну команду.",
+                    incorrect: "❌ Неверно. SSE — 4 float, AVX-512 — 16 float. Правильный ответ: AVX может обработать 8 float."
+                }
+            },
+            5: { // Question 6
+                correct: 1,
+                feedback: {
+                    correct: "✅ Правильно! Кэш L1/L2 разделяется между логическими потоками — это одна из причин, почему HT даёт не 2× ускорение.",
+                    incorrect: "❌ Неверно. Регистры (RAX, RBX, RIP, RFLAGS) дублируются для каждого потока. Не дублируются: кэш, исполнительные блоки."
+                }
+            },
+            6: { // Question 7
+                correct: 2,
+                feedback: {
+                    correct: "✅ Правильно! Пользовательские приложения работают в Ring 3 с минимальными привилегиями. Ядро ОС — в Ring 0.",
+                    incorrect: "❌ Неверно. Ring 0 — ядро ОС, Ring 1/2 — почти не используются, Ring -1 — System Management Mode (SMM). Правильный ответ: Ring 3."
+                }
+            }
+        };
+
+        function checkAnswer(element, selectedAnswer) {
+            const question = element.closest('.quiz-question');
+            const questionIndex = Array.from(document.querySelectorAll('.quiz-question')).indexOf(question);
+            const correctAnswer = quizAnswers[questionIndex].correct;
+            const feedback = question.querySelector('.quiz-feedback');
+            const options = question.querySelectorAll('.quiz-option');
+            
+            // Disable all options
+            options.forEach(opt => {
+                opt.style.pointerEvents = 'none';
+            });
+            
+            // Mark correct/incorrect
+            if (selectedAnswer === correctAnswer) {
+                element.classList.add('correct');
+                feedback.className = 'quiz-feedback show success-box';
+                feedback.textContent = quizAnswers[questionIndex].feedback.correct;
+            } else {
+                element.classList.add('incorrect');
+                options[correctAnswer].classList.add('correct');
+                feedback.className = 'quiz-feedback show warning-box';
+                feedback.textContent = quizAnswers[questionIndex].feedback.incorrect;
+            }
+        }
+
+        // ===========================
+        // PIPELINE ANIMATION
+        // ===========================
+        let pipelineInterval;
+        let pipelineCycle = 0;
+        let pipelineSpeed = 1000; // ms
+        const totalInstructions = 6;
+        const stages = ['IF', 'ID', 'EX', 'MEM', 'WB'];
+
+        function initPipeline() {
+            const display = document.getElementById('instruction-rows');
+            display.innerHTML = '';
+            
+            for (let i = 1; i <= totalInstructions; i++) {
+                const row = document.createElement('div');
+                row.className = 'pipeline-stage';
+                row.id = `inst-${i}`;
+                
+                for (let j = 0; j < 5; j++) {
+                    const box = document.createElement('div');
+                    box.className = 'stage-box instruction';
+                    box.id = `inst-${i}-stage-${j}`;
+                    box.textContent = '—';
+                    row.appendChild(box);
+                }
+                
+                display.appendChild(row);
+            }
+        }
+
+        function startPipeline() {
+            resetPipeline();
+            pipelineInterval = setInterval(stepPipeline, pipelineSpeed);
+        }
+
+        function stepPipeline() {
+            pipelineCycle++;
+            document.getElementById('current-cycle').textContent = pipelineCycle;
+            
+            let completed = 0;
+            
+            for (let inst = 1; inst <= totalInstructions; inst++) {
+                const stageIndex = pipelineCycle - inst;
+                
+                if (stageIndex >= 0 && stageIndex < 5) {
+                    // Clear previous
+                    for (let s = 0; s < 5; s++) {
+                        const box = document.getElementById(`inst-${inst}-stage-${s}`);
+                        if (box) {
+                            box.classList.remove('active');
+                            if (s < stageIndex) {
+                                box.classList.add('done');
+                                box.textContent = '✓';
+                            }
+                        }
+                    }
+                    
+                    // Set current
+                    const box = document.getElementById(`inst-${inst}-stage-${stageIndex}`);
+                    if (box) {
+                        box.classList.add('active');
+                        box.textContent = `I${inst}`;
+                    }
+                }
+                
+                if (stageIndex >= 5) {
+                    completed++;
+                    for (let s = 0; s < 5; s++) {
+                        const box = document.getElementById(`inst-${inst}-stage-${s}`);
+                        if (box) {
+                            box.classList.add('done');
+                            box.textContent = '✓';
+                        }
+                    }
+                }
+            }
+            
+            document.getElementById('completed-instructions').textContent = completed;
+            
+            // Calculate speedup
+            const sequentialTime = totalInstructions * 5; // cycles
+            const pipelineTime = pipelineCycle;
+            const speedup = (sequentialTime / pipelineTime).toFixed(2);
+            document.getElementById('speedup-calc').textContent = completed > 0 ? `${speedup}×` : '—';
+            
+            if (completed === totalInstructions) {
+                clearInterval(pipelineInterval);
+            }
+        }
+
+        function resetPipeline() {
+            clearInterval(pipelineInterval);
+            pipelineCycle = 0;
+            document.getElementById('current-cycle').textContent = '0';
+            document.getElementById('completed-instructions').textContent = '0';
+            document.getElementById('speedup-calc').textContent = '—';
+            initPipeline();
+        }
+
+        function toggleSpeed() {
+            const speeds = [500, 1000, 2000];
+            const labels = ['Быстрая', 'Средняя', 'Медленная'];
+            const currentIndex = speeds.indexOf(pipelineSpeed);
+            const nextIndex = (currentIndex + 1) % speeds.length;
+            
+            pipelineSpeed = speeds[nextIndex];
+            document.getElementById('speed-label').textContent = labels[nextIndex];
+        }
+
+        // Initialize pipeline on load
+        initPipeline();
+
+        // ===========================
+        // SIMD ANIMATION
+        // ===========================
+        function initSIMD() {
+            const scalarA = [1, 2, 3, 4];
+            const scalarB = [5, 6, 7, 8];
+            
+            ['scalar-a', 'scalar-b', 'scalar-result', 'simd-a', 'simd-b', 'simd-result'].forEach(id => {
+                const container = document.getElementById(id);
+                container.innerHTML = '';
+                
+                for (let i = 0; i < 4; i++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'operation-cell';
+                    
+                    if (id.includes('result')) {
+                        cell.classList.add('operation-result');
+                        cell.textContent = '?';
+                    } else if (id.includes('-a')) {
+                        cell.textContent = scalarA[i];
+                    } else {
+                        cell.textContent = scalarB[i];
+                    }
+                    
+                    container.appendChild(cell);
+                }
+            });
+        }
+
+        function animateSIMD() {
+            const scalarA = [1, 2, 3, 4];
+            const scalarB = [5, 6, 7, 8];
+            let step = 0;
+            
+            const interval = setInterval(() => {
+                if (step < 4) {
+                    // Scalar
+                    const resultCell = document.getElementById('scalar-result').children[step];
+                    resultCell.textContent = scalarA[step] + scalarB[step];
+                    resultCell.style.animation = 'fadeIn 0.5s';
+                    
+                    // SIMD (all at once on first step)
+                    if (step === 0) {
+                        const simdResult = document.getElementById('simd-result');
+                        for (let i = 0; i < 4; i++) {
+                            simdResult.children[i].textContent = scalarA[i] + scalarB[i];
+                            simdResult.children[i].style.animation = 'fadeIn 0.5s';
+                        }
+                    }
+                    
+                    step++;
+                } else {
+                    clearInterval(interval);
+                }
+            }, 800);
+        }
+
+        initSIMD();
+
+        // ===========================
+        // HYPER-THREADING DEMO
+        // ===========================
+        let htInterval;
+        let htProgress = { single: 0, ht1: 0, ht2: 0 };
+
+        function startHTDemo() {
+            stopHTDemo();
+            htProgress = { single: 0, ht1: 0, ht2: 0 };
+            
+            document.getElementById('single-thread').classList.add('running');
+            document.getElementById('ht-thread1').classList.add('running');
+            document.getElementById('ht-thread2').classList.add('running');
+            
+            htInterval = setInterval(() => {
+                // Single thread: 100% of one core
+                htProgress.single = Math.min(100, htProgress.single + 2);
+                
+                // HT threads: ~60-70% each (total ~120-130%)
+                htProgress.ht1 = Math.min(100, htProgress.ht1 + 1.3);
+                htProgress.ht2 = Math.min(100, htProgress.ht2 + 1.3);
+                
+                document.getElementById('single-load').textContent = Math.round(htProgress.single);
+                document.getElementById('single-progress').style.width = htProgress.single + '%';
+                
+                document.getElementById('ht1-load').textContent = Math.round(htProgress.ht1);
+                document.getElementById('ht1-progress').style.width = htProgress.ht1 + '%';
+                
+                document.getElementById('ht2-load').textContent = Math.round(htProgress.ht2);
+                document.getElementById('ht2-progress').style.width = htProgress.ht2 + '%';
+                
+                if (htProgress.single >= 100 && htProgress.ht1 >= 100) {
+                    stopHTDemo();
+                }
+            }, 50);
+        }
+
+        function stopHTDemo() {
+            clearInterval(htInterval);
+            document.querySelectorAll('.thread').forEach(t => t.classList.remove('running'));
+        }
+
+        // ===========================
+        // INITIALIZATION
+        // ===========================
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🎓 Интерактивная лекция загружена');
+            console.log('💡 Совет: Используйте навигацию для перехода между разделами');
+        });
+    </script>
+</body>
+</html>
